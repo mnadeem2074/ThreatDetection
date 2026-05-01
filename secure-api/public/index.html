@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Secure API Demo - Week 4</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Courier New', monospace; margin: 40px; background: #0a0e27; color: #00ff9d; }
+        .container { max-width: 900px; margin: auto; background: #1a1f3a; padding: 25px; border-radius: 15px; border: 1px solid #00ff9d; }
+        h1 { color: #00ff9d; text-shadow: 0 0 5px #00ff9d; }
+        h2, h3 { color: #ffd700; }
+        .success { color: #00ff9d; }
+        .error { color: #ff4444; }
+        pre { background: #0a0e27; padding: 15px; border-radius: 8px; overflow-x: auto; color: #ffffff; border-left: 3px solid #00ff9d; }
+        button { background: #00ff9d; color: #0a0e27; padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #00cc7d; transform: scale(1.02); }
+        input { padding: 10px; margin: 10px; width: 300px; border-radius: 5px; border: 1px solid #00ff9d; background: #0a0e27; color: #00ff9d; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin: 2px; }
+        .green-badge { background: #00ff9d20; color: #00ff9d; border: 1px solid #00ff9d; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔒 Secure API Demo - Week 4</h1>
+    <p><span class="badge green-badge">✅ Fail2Ban Active</span> <span class="badge green-badge">✅ CSP Enabled</span> <span class="badge green-badge">✅ Rate Limiting</span></p>
+    
+    <div>
+        <h2>📡 Test API Endpoints</h2>
+        <input type="text" id="apiKey" placeholder="Enter API Key" value="dev-api-key-123">
+        <br>
+        <button onclick="testPublic()">🌐 Test Public Endpoint</button>
+        <button onclick="testProtected()">🔐 Test Protected Endpoint</button>
+        <button onclick="testRateLimit()">⚡ Test Rate Limit (15 requests)</button>
+    </div>
+    
+    <div>
+        <h3>📤 Response:</h3>
+        <pre id="response">Click a button above to test...</pre>
+    </div>
+    
+    <div>
+        <h3>🛡️ Active Security Headers:</h3>
+        <ul>
+            <li>✅ Content Security Policy (CSP)</li>
+            <li>✅ HSTS (Strict-Transport-Security)</li>
+            <li>✅ X-Frame-Options: DENY</li>
+            <li>✅ X-Content-Type-Options: nosniff</li>
+            <li>✅ X-XSS-Protection: 1; mode=block</li>
+            <li>✅ Rate Limiting (100 req/15min)</li>
+            <li>✅ API Key Authentication</li>
+            <li>✅ CORS Restricted</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'http://localhost:3000/api';
+    
+    async function testPublic() {
+        try {
+            const response = await fetch(`${API_BASE}/health`);
+            const data = await response.json();
+            document.getElementById('response').innerHTML = JSON.stringify(data, null, 2);
+        } catch (error) {
+            document.getElementById('response').innerHTML = `❌ Error: ${error.message}`;
+        }
+    }
+    
+    async function testProtected() {
+        const apiKey = document.getElementById('apiKey').value;
+        try {
+            const response = await fetch(`${API_BASE}/protected/data`, {
+                headers: { 'X-API-Key': apiKey }
+            });
+            const data = await response.json();
+            document.getElementById('response').innerHTML = JSON.stringify(data, null, 2);
+        } catch (error) {
+            document.getElementById('response').innerHTML = `❌ Error: ${error.message}`;
+        }
+    }
+    
+    async function testRateLimit() {
+        const results = [];
+        for (let i = 1; i <= 15; i++) {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                results.push(`Request ${i}: Status ${response.status}`);
+                document.getElementById('response').innerHTML = results.join('\n');
+            } catch (error) {
+                results.push(`Request ${i}: Failed`);
+            }
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+    }
+</script>
+</body>
+</html>
